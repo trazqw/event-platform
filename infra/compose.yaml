@@ -1,0 +1,66 @@
+name: event-platform
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes: ["../gateway/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on: [frontend, api]
+    networks: [public, private]
+    restart: unless-stopped
+  frontend:
+    build: ../frontend
+    networks: [public]
+    restart: unless-stopped
+  api:
+    build: ../backend
+    environment:
+      DB_HOST: db
+      DB_NAME: events
+      DB_USER: events
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      ADMIN_API_KEY_FILE: /run/secrets/admin_key
+      REDIS_URL: redis://redis:6379/0
+    secrets: [db_password, admin_key]
+    depends_on: [db, redis]
+    networks: [private]
+    restart: unless-stopped
+  worker:
+    build: ../backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      DB_HOST: db
+      DB_NAME: events
+      DB_USER: events
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    depends_on: [db]
+    networks: [private]
+    restart: unless-stopped
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: events
+      POSTGRES_USER: events
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [private]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redisdata:/data"]
+    networks: [private]
+    restart: unless-stopped
+networks:
+  public: {}
+  private:
+    internal: true
+volumes:
+  pgdata: {}
+  redisdata: {}
+secrets:
+  db_password:
+    file: ../secrets/db_password.txt
+  admin_key:
+    file: ../secrets/admin_key.txt

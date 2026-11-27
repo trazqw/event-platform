@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Управление мероприятиями — Event Platform</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/">Event Platform</a>
+      <nav class="topbar-actions" aria-label="Навигация">
+        <a class="subtle-link" href="/">Сайт для участников</a>
+        <button id="logout" class="button outline hidden" type="button">Выйти</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="login-view" class="login-card" aria-labelledby="login-title">
+        <h1 id="login-title">Вход в панель управления</h1>
+        <p class="muted">Введите ключ администратора.</p>
+        <form id="login-form">
+          <label for="access-key">Ключ администратора</label>
+          <div class="secret-row">
+            <input id="access-key" type="password" name="key" required autocomplete="off" spellcheck="false" placeholder="Ключ" autofocus>
+            <button type="button" class="button outline" id="show-key" aria-label="Показать или скрыть ключ">Показать</button>
+          </div>
+          <button type="submit" class="button primary login-submit" id="login-submit">Войти</button>
+        </form>
+        <p id="login-error" class="notice error hidden" role="alert"></p>
+      </section>
+
+      <section id="dashboard" class="hidden" aria-labelledby="dashboard-title">
+        <div class="page-title">
+          <div>
+            <h1 id="dashboard-title">Управление мероприятиями</h1>
+            <p class="muted">Создание событий, регистрация и список участников.</p>
+          </div>
+          <button id="refresh-events" class="button outline" type="button">Обновить</button>
+        </div>
+
+        <div class="stats" aria-label="Статистика">
+          <div class="stat"><span class="stat-label">Мероприятий:</span> <strong id="stat-events">0</strong></div>
+          <div class="stat"><span class="stat-label">Открыта запись:</span> <strong id="stat-open">0</strong></div>
+          <div class="stat"><span class="stat-label">Участников:</span> <strong id="stat-registrations">0</strong></div>
+        </div>
+
+        <div class="layout">
+          <section class="panel create-panel" aria-labelledby="create-title">
+            <h2 id="create-title">Добавить мероприятие</h2>
+            <form id="create-form">
+              <label for="create-title-input">Название</label>
+              <input id="create-title-input" name="title" minlength="3" maxlength="200" placeholder="Название мероприятия" required>
+              <label for="create-description">Описание</label>
+              <textarea id="create-description" name="description" maxlength="5000" rows="3" placeholder="Краткое описание"></textarea>
+              <label for="create-starts">Дата и время</label>
+              <input id="create-starts" name="starts_at" type="datetime-local" required>
+              <label for="create-capacity">Количество мест</label>
+              <input id="create-capacity" name="capacity" type="number" min="1" max="100000" value="50" required>
+              <button id="create-submit" class="button primary" type="submit">Создать</button>
+            </form>
+          </section>
+
+          <section class="panel events-panel" aria-labelledby="all-events-title">
+            <h2 id="all-events-title">Список мероприятий</h2>
+            <div id="events-box" aria-live="polite"><p class="muted">Загрузка...</p></div>
+          </section>
+        </div>
+        <p id="dashboard-message" class="notice hidden" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <form id="edit-form">
+      <div class="dialog-header">
+        <h2 id="edit-title">Редактирование мероприятия</h2>
+        <button class="icon-button" type="button" data-close="edit-dialog" aria-label="Закрыть">×</button>
+      </div>
+      <input id="edit-id" type="hidden">
+      <label for="edit-name">Название</label>
+      <input id="edit-name" minlength="3" maxlength="200" required>
+      <label for="edit-description">Описание</label>
+      <textarea id="edit-description" maxlength="5000" rows="3"></textarea>
+      <label for="edit-starts">Дата и время</label>
+      <input id="edit-starts" type="datetime-local" required>
+      <label for="edit-capacity">Количество мест</label>
+      <input id="edit-capacity" type="number" min="1" max="100000" required>
+      <div class="dialog-actions">
+        <button class="button outline" type="button" data-close="edit-dialog">Отмена</button>
+        <button class="button primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="attendees-dialog" aria-labelledby="attendees-title">
+    <div class="dialog-header">
+      <h2 id="attendees-title">Участники</h2>
+      <button class="icon-button" type="button" data-close="attendees-dialog" aria-label="Закрыть">×</button>
+    </div>
+    <p id="attendees-info" class="muted"></p>
+    <div id="attendees-list" aria-live="polite">Загрузка...</div>
+    <div class="dialog-actions"><button class="button outline" type="button" data-close="attendees-dialog">Закрыть</button></div>
+  </dialog>
+</body>
+</html>

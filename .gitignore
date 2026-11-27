@@ -1,0 +1,26 @@
+secrets/*.txt
+__pycache__/
+.pytest_cache/
+.env
+backups/
+
+# Secrets
+secrets/
+.env
+.env.*
+
+# Database backups
+backups/
+*.dump
+
+# Local Docker configuration
+infra/stack.local.yml
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# macOS
+.DS_Store

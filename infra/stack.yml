@@ -1,0 +1,95 @@
+version: "3.8"
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - target: 80
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    configs:
+      - source: gateway_conf
+        target: /etc/nginx/nginx.conf
+    networks: [public, private]
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: rollback
+  frontend:
+    image: ghcr.io/OWNER/event-platform-frontend:VERSION
+    networks: [public]
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        failure_action: rollback
+  api:
+    image: ghcr.io/OWNER/event-platform-api:VERSION
+    environment:
+      DB_HOST: db
+      DB_NAME: events
+      DB_USER: events
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      ADMIN_API_KEY_FILE: /run/secrets/admin_key
+      REDIS_URL: redis://redis:6379/0
+    secrets: [db_password, admin_key]
+    networks: [private]
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: rollback
+  worker:
+    image: ghcr.io/OWNER/event-platform-api:VERSION
+    command: ["python", "-m", "app.worker"]
+    environment:
+      DB_HOST: db
+      DB_NAME: events
+      DB_USER: events
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    networks: [private]
+    deploy:
+      replicas: 1
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: events
+      POSTGRES_USER: events
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [private]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    networks: [private]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+networks:
+  public:
+    driver: overlay
+  private:
+    driver: overlay
+    internal: true
+volumes:
+  pgdata:
+  redisdata:
+configs:
+  gateway_conf:
+    file: ../gateway/nginx.conf
+secrets:
+  db_password:
+    external: true
+  admin_key:
+    external: true

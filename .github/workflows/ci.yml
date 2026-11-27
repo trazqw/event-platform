@@ -1,0 +1,49 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements.txt pytest
+      - run: python -m compileall -q backend/app
+      - run: python -m pytest -q tests
+      - run: mkdir -p secrets && printf dummy > secrets/db_password.txt && printf dummy > secrets/admin_key.txt
+      - run: docker compose -f infra/compose.yaml config --quiet
+        env:
+          # Конфигурация проверяется без вывода секретов; файлы создаются только на runner.
+          COMPOSE_PROJECT_NAME: event-platform
+      - run: docker build -t event-api:test backend
+      - run: docker build -t event-frontend:test frontend
+  publish:
+    needs: validate
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/event-platform-api:${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/event-platform-frontend:${{ github.sha }}
+  # Развёртывание на manager выполнено вручную после проверки образов и обновления VERSION.
