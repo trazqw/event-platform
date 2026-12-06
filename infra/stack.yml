@@ -54,6 +54,9 @@ services:
     networks: [private]
     deploy:
       replicas: 1
+      placement:
+        constraints:
+          - node.hostname == worker-VMware20-1
   db:
     image: postgres:17-alpine
     environment:
