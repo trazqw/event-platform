@@ -31,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -39,11 +41,13 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: backend
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/event-platform-api:${{ github.sha }}
       - uses: docker/build-push-action@v6
         with:
           context: frontend
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/event-platform-frontend:${{ github.sha }}
   # Развёртывание на manager выполнено вручную после проверки образов и обновления VERSION.
